@@ -1,9 +1,6 @@
 
 ----
 
-This binary distribution of NumPy also bundles the following software:
-
-
 Name: OpenBLAS
 Files: libs/libscipy_openblas*.dll
 Description: bundled as a dynamically linked library

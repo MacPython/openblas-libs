@@ -25,7 +25,6 @@ env:
   CHERE_INVOKING: "yes"
   BASH_PATH: "C:\\Program Files\\Git\\bin\\bash.exe"
   LLVM_VERSION: "22.1.8"
-  NINJA_VERSION: "1.13.1"
 
 jobs:
   build:
@@ -74,23 +73,13 @@ jobs:
         Start-Process -FilePath ".\LLVM-installer.exe" -ArgumentList "/S" -Wait
         echo "C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
-    - name: Install Ninja
-      shell: pwsh
+    - name: Install Ninja and CMake
       run: |
-        $url = "https://github.com/ninja-build/ninja/releases/download/v${env:NINJA_VERSION}/ninja-${{ matrix.NINJA_ASSET }}.zip"
-        echo "Downloading $url"
-        Invoke-WebRequest $url -OutFile ninja.zip
-        Expand-Archive ninja.zip -DestinationPath ninja
-        Copy-Item ninja\ninja.exe -Destination "C:\Windows\System32"
-
-    - name: Install CMake for Win-ARM64
-      # windows-latest already ships a usable cmake; the ARM64 image does not.
-      if: matrix.PLAT == 'arm64'
-      shell: pwsh
-      run: |
-        Invoke-WebRequest https://github.com/Kitware/CMake/releases/download/v3.29.4/cmake-3.29.4-windows-arm64.msi -OutFile cmake-arm64.msi
-        Start-Process msiexec.exe -ArgumentList "/i cmake-arm64.msi /quiet /norestart" -Wait
-        echo "C:\Program Files\CMake\bin" >> $env:GITHUB_PATH
+        python -m pip install --only-binary=:all: cmake==4.4.5 ninja==1.13.2
+        where cmake
+        where ninja
+        cmake --version
+        ninja --version
 
     - name: Set env variables
       run: |
