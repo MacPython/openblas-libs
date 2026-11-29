@@ -21,7 +21,7 @@
 # OpenBLAS library build process
 
 First, OpenBLAS is built using `build_lib` in `tools/build_steps.sh` (on
-posix in a docker and drectly on macos) or `tools/build_steps_windows.sh` on windows.
+posix in a docker and drectly on macos) or `tools/build_steps_win.bat` on windows.
 
 Then the shared object and header files are used to build the
 wheel via `tools/build_prepare_wheel.sh` and `pip build wheel`.

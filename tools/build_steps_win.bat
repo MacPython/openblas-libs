@@ -239,7 +239,7 @@ REM -Wall as MSVC /Wall, i.e. -Weverything: that produced 63k warnings and a
 REM 30MB log.  It is appended to CMAKE_C_FLAGS after anything we put in CFLAGS,
 REM so the only slot that lands later is CMAKE_C_FLAGS_RELEASE.
 set CFLAGS=
-set "release_flags=/MD /O2 /Ob2 /DNDEBUG -Wno-everything"
+set "release_flags=/MD /O2 /Ob2 /DNDEBUG -Wno-everything -DMAX_STACK_ALLOC=2048"
 cmake .. -G Ninja ^
  -DCMAKE_BUILD_TYPE=Release ^
  -DCMAKE_C_FLAGS_RELEASE="%release_flags%" ^
@@ -254,6 +254,7 @@ cmake .. -G Ninja ^
  -DUSE_OPENMP=0 ^
  -DNUM_THREADS=24 ^
  -DNO_WARMUP=1 ^
+ -DNO_AFFINITY=1 ^
  -DBUILD_LAPACK_DEPRECATED=ON ^
  -DFIXED_LIBNAME=1 ^
  -DBUFFERSIZE=20 ^

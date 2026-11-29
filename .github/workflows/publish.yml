@@ -25,12 +25,6 @@ jobs:
       publish: true
 
 
-  call-windows:
-    uses: ./.github/workflows/windows.yml
-    with:
-      publish: true
-
-
   call-windows-arm:
     uses: ./.github/workflows/windows-arm.yml
     with:
@@ -68,7 +62,7 @@ jobs:
         project: ["scipy-openblas32", "scipy-openblas64"]
     name: Publish ${{ matrix.project }} to TestPyPI
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'testpypi'
-    needs: [call-posix, call-windows, call-windows-arm]
+    needs: [call-posix, call-windows-arm]
     runs-on: ubuntu-latest
     environment:
       name: testpypi
@@ -78,7 +72,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          # I think the run-id for call-posix, call-windows, call-windows-arm should all be the same
+          # I think the run-id for call-posix, call-windows-arm should all be the same
           run-id: ${{ needs.call-posix.outputs.run_id }}
           pattern: wheels-*
           merge-multiple: true
@@ -95,7 +89,7 @@ jobs:
   pypi-publish:
     name: Publish scipy-openblas to PyPI
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'pypi'
-    needs: [call-posix, call-windows, call-windows-arm, check-version]
+    needs: [call-posix, call-windows-arm, check-version]
     runs-on: ubuntu-latest
     environment:
       name: pypi
