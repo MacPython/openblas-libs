@@ -39,10 +39,10 @@ jobs:
         # flang-new + cmake + ninja) and the same script, so they differ only
         # in the runner, the installer assets and the wheel tag.
         include:
-          - { os: windows-latest, PLAT: x86_64, WHEEL_PLAT: win_amd64, PY_ARCH: x64,   LLVM_ASSET: win64, NINJA_ASSET: win,      INTERFACE64: '0' }
-          - { os: windows-latest, PLAT: x86_64, WHEEL_PLAT: win_amd64, PY_ARCH: x64,   LLVM_ASSET: win64, NINJA_ASSET: win,      INTERFACE64: '1' }
-          - { os: windows-11-arm, PLAT: arm64,  WHEEL_PLAT: win_arm64, PY_ARCH: arm64, LLVM_ASSET: woa64, NINJA_ASSET: winarm64, INTERFACE64: '0' }
-          - { os: windows-11-arm, PLAT: arm64,  WHEEL_PLAT: win_arm64, PY_ARCH: arm64, LLVM_ASSET: woa64, NINJA_ASSET: winarm64, INTERFACE64: '1' }
+          - { os: windows-latest, PLAT: x86_64, WHEEL_PLAT: win_amd64, PY_ARCH: x64,   LLVM_ASSET: win64, INTERFACE64: '0' }
+          - { os: windows-latest, PLAT: x86_64, WHEEL_PLAT: win_amd64, PY_ARCH: x64,   LLVM_ASSET: win64, INTERFACE64: '1' }
+          - { os: windows-11-arm, PLAT: arm64,  WHEEL_PLAT: win_arm64, PY_ARCH: arm64, LLVM_ASSET: woa64, INTERFACE64: '0' }
+          - { os: windows-11-arm, PLAT: arm64,  WHEEL_PLAT: win_arm64, PY_ARCH: arm64, LLVM_ASSET: woa64, INTERFACE64: '1' }
 
     env:
       PLAT: ${{ matrix.PLAT }}
