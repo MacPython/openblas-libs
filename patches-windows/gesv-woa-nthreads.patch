@@ -1,0 +1,13 @@
+diff --git a/interface/lapack/gesv.c b/interface/lapack/gesv.c
+index ae108f336..87eedabbe 100644
+--- a/interface/lapack/gesv.c
++++ b/interface/lapack/gesv.c
+@@ -124,7 +124,7 @@ void NAME(blasint *N, blasint *NRHS, FLOAT *a, blasint *ldA, blasint *ipiv,
+   #endif
+       args.nthreads = 1;
+   else if (args.m * args.m <= 1000)
+-    args.nthreads = 4;
++    args.nthreads = MIN(4, num_cpu_avail(4));
+   else
+     args.nthreads = num_cpu_avail(4);
+ #else
