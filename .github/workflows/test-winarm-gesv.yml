@@ -1,0 +1,104 @@
+name: Test numpy linalg on Windows on ARM
+
+# Reproducer for numpy/numpy#29442 (np.linalg.inv/solve crash or hang with
+# fewer than 4 OpenBLAS threads). Runs tools/test_winarm_gesv.py against
+#   - builtin: the OpenBLAS bundled in numpy's PyPI win_arm64 wheel
+#   - latest:  a scipy_openblas64 win_arm64 wheel, swapped in for the DLL in
+#              numpy.libs. By default the nightly from anaconda.org; pass
+#              run_id to take the wheel from a windows-arm.yml run instead.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'windows-arm.yml run id to take the wheel from (empty: anaconda.org nightly)'
+        required: false
+        default: ''
+      numpy_version:
+        description: 'numpy version from PyPI (empty: latest)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  test:
+    name: ${{ matrix.openblas }}, ${{ matrix.threads }} thread(s)
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    # The builtin OpenBLAS is expected to fail with fewer than 4 threads
+    continue-on-error: ${{ matrix.openblas == 'builtin' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        openblas: [builtin, latest]
+        threads: [1, 2, 3, 4]
+
+    steps:
+    - uses: actions/checkout@v6.0.1
+
+    - uses: actions/setup-python@v6.2.0
+      with:
+        python-version: 3.12
+        architecture: arm64
+
+    - name: Install numpy
+      shell: bash
+      run: |
+        python -m pip install "numpy${{ inputs.numpy_version && format('=={0}', inputs.numpy_version) || '' }}"
+
+    - name: Download scipy_openblas64 wheel from run ${{ inputs.run_id }}
+      if: matrix.openblas == 'latest' && inputs.run_id != ''
+      uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      with:
+        name: wheels-arm64-1
+        path: dist
+        run-id: ${{ inputs.run_id }}
+        github-token: ${{ github.token }}
+
+    - name: Download nightly scipy_openblas64 wheel
+      if: matrix.openblas == 'latest' && inputs.run_id == ''
+      shell: bash
+      run: |
+        python -m pip download --no-deps --only-binary=:all: --pre -d dist \
+          -i https://pypi.anaconda.org/scientific-python-nightly-wheels/simple \
+          scipy-openblas64
+
+    - name: Swap the new OpenBLAS into numpy.libs
+      if: matrix.openblas == 'latest'
+      shell: bash
+      run: |
+        set -xe
+        ls dist
+        python -m pip install --no-deps --force-reinstall dist/scipy_openblas64-*.whl
+        python - <<'EOF'
+        import glob, os, shutil, sysconfig
+        import scipy_openblas64
+        site = sysconfig.get_paths()["purelib"]
+        old = glob.glob(os.path.join(site, "numpy.libs", "*openblas*.dll"))
+        assert len(old) == 1, old
+        new = os.path.join(scipy_openblas64.get_lib_dir(), "scipy_openblas_64.dll")
+        print(f"copying {new} -> {old[0]}")
+        shutil.copyfile(new, old[0])
+        EOF
+
+    - name: Show the OpenBLAS numpy loads
+      shell: bash
+      run: |
+        python - <<'EOF'
+        import ctypes, glob, os, sysconfig
+        import numpy as np
+        print("numpy", np.__version__)
+        site = sysconfig.get_paths()["purelib"]
+        dll = glob.glob(os.path.join(site, "numpy.libs", "*openblas*.dll"))[0]
+        lib = ctypes.CDLL(dll)
+        for name in ("scipy_openblas_get_config64_", "scipy_openblas_get_corename64_"):
+            fn = getattr(lib, name)
+            fn.restype = ctypes.c_char_p
+            print(f"{name}: {fn().decode()}")
+        EOF
+
+    - name: Run reproducer
+      run: python tools/test_winarm_gesv.py --threads ${{ matrix.threads }}
