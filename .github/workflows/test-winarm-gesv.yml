@@ -3,7 +3,8 @@ name: Test numpy linalg on Windows on ARM
 # Reproducer for numpy/numpy#29442 (np.linalg.inv/solve crash or hang with
 # fewer than 4 OpenBLAS threads). Runs tools/test_winarm_gesv.py against
 #   - builtin: the OpenBLAS bundled in numpy's PyPI win_arm64 wheel
-#   - latest:  a scipy_openblas64 win_arm64 wheel, swapped in for the DLL in
+#   - latest:  a scipy_openblas32 win_arm64 wheel (numpy's win_arm64 wheels
+#              use the LP64 interface, not ILP64), swapped in for the DLL in
 #              numpy.libs. By default the nightly from anaconda.org; pass
 #              run_id to take the wheel from a windows-arm.yml run instead.
 
@@ -49,22 +50,22 @@ jobs:
       run: |
         python -m pip install "numpy${{ inputs.numpy_version && format('=={0}', inputs.numpy_version) || '' }}"
 
-    - name: Download scipy_openblas64 wheel from run ${{ inputs.run_id }}
+    - name: Download scipy_openblas32 wheel from run ${{ inputs.run_id }}
       if: matrix.openblas == 'latest' && inputs.run_id != ''
       uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
       with:
-        name: wheels-arm64-1
+        name: wheels-arm64-0
         path: dist
         run-id: ${{ inputs.run_id }}
         github-token: ${{ github.token }}
 
-    - name: Download nightly scipy_openblas64 wheel
+    - name: Download nightly scipy_openblas32 wheel
       if: matrix.openblas == 'latest' && inputs.run_id == ''
       shell: bash
       run: |
         python -m pip download --no-deps --only-binary=:all: --pre -d dist \
           -i https://pypi.anaconda.org/scientific-python-nightly-wheels/simple \
-          scipy-openblas64
+          scipy-openblas32
 
     - name: Swap the new OpenBLAS into numpy.libs
       if: matrix.openblas == 'latest'
@@ -72,14 +73,14 @@ jobs:
       run: |
         set -xe
         ls dist
-        python -m pip install --no-deps --force-reinstall dist/scipy_openblas64-*.whl
+        python -m pip install --no-deps --force-reinstall dist/scipy_openblas32-*.whl
         python - <<'EOF'
         import glob, os, shutil, sysconfig
-        import scipy_openblas64
+        import scipy_openblas32
         site = sysconfig.get_paths()["purelib"]
         old = glob.glob(os.path.join(site, "numpy.libs", "*openblas*.dll"))
         assert len(old) == 1, old
-        new = os.path.join(scipy_openblas64.get_lib_dir(), "scipy_openblas_64.dll")
+        new = os.path.join(scipy_openblas32.get_lib_dir(), "scipy_openblas.dll")
         print(f"copying {new} -> {old[0]}")
         shutil.copyfile(new, old[0])
         EOF
@@ -94,7 +95,7 @@ jobs:
         site = sysconfig.get_paths()["purelib"]
         dll = glob.glob(os.path.join(site, "numpy.libs", "*openblas*.dll"))[0]
         lib = ctypes.CDLL(dll)
-        for name in ("scipy_openblas_get_config64_", "scipy_openblas_get_corename64_"):
+        for name in ("scipy_openblas_get_config", "scipy_openblas_get_corename"):
             fn = getattr(lib, name)
             fn.restype = ctypes.c_char_p
             print(f"{name}: {fn().decode()}")
