@@ -322,17 +322,25 @@ if not exist "%DEST_DIR%\lib\cmake\openblas\OpenBLASConfig.cmake" (
 )
 if exist openblasconfigversion.cmake copy /Y openblasconfigversion.cmake "%DEST_DIR%\lib\cmake\openblas\"
  
+REM Copy LAPACKE header files first: the generated directory below contains
+REM lapacke.h and lapack.h rewritten with SYMBOLPREFIX/SYMBOLSUFFIX, which
+REM must overwrite these unmodified netlib copies, not the other way around.
+echo Copying LAPACKE header files...
+xcopy /Y "..\lapack-netlib\lapacke\include\*.h" "%DEST_DIR%\include\"
+if errorlevel 1 exit /b 1
+
 REM Copy header files
 echo Copying generated header files...
 if exist generated xcopy /E /Y generated "%DEST_DIR%\include\"
 if exist lapacke_mangling.h copy /Y lapacke_mangling.h "%DEST_DIR%\include\"
 if exist openblas_config.h copy /Y openblas_config.h "%DEST_DIR%\include\"
 
- 
-REM Copy LAPACKE header files
-echo Copying LAPACKE header files...
-xcopy /Y "..\lapack-netlib\lapacke\include\*.h" "%DEST_DIR%\include\"
-if errorlevel 1 exit /b 1
+REM Make sure the shipped lapacke.h uses the prefixed names the library exports
+findstr /c:"scipy_LAPACKE_dgesv" "%DEST_DIR%\include\lapacke.h" >NUL
+if errorlevel 1 (
+    echo Error: lapacke.h in %DEST_DIR%\include does not use the scipy_ prefix.
+    exit /b 1
+)
 
 echo Create pkgconfig scipy-openblas.pc
 if not exist "%DEST_DIR%\lib\pkgconfig" mkdir "%DEST_DIR%\lib\pkgconfig"

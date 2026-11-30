@@ -1,5 +1,10 @@
 ## OpenBLAS v0.3.34 (v0.3.34)
 
+### 0.3.34.481.6 (2026-11-30)
+
+- Use the correct lapack headers for windows builds (function names with
+  extensions)
+
 ### 0.3.34.481.5 (2026-11-30)
 
 - Patch threading in gesv on win-arm64
