@@ -80,10 +80,15 @@ function clean_code {
 function patch_source {
     # Runs inside OpenBLAS directory
     # Make the patches by git format-patch <old commit>
+    # tools/make_sbom.py reads the list of what was applied
+    local applied="$ROOT_DIR/sbom-work/applied-patches.txt"
+    mkdir -p "$(dirname "$applied")"
+    : > "$applied"
     for f in ../patches-common/*.patch ../patches/*.patch; do
         [ -e "$f" ] || continue
         echo applying patch $f
         git apply "$f"
+        echo "$f" >> "$applied"
     done
 }
 
@@ -213,6 +218,10 @@ function build_lib {
         echo "the utest samin/damin have been temporarily disabled."
         echo "QEMU does not support the 'lper' /'lpdr' instructions used"
     fi
+    # The tree is final now: patched, and edited above.  Save its diff for the
+    # SBOM before compiling (tools/make_sbom.py).
+    $(command -v python3 || command -v python) "$ROOT_DIR/tools/make_sbom.py" \
+        snapshot --out "$ROOT_DIR/sbom-work/openblas-source.diff"
     if [ -n "$dynamic_list" ]; then
         CFLAGS="$CFLAGS -fvisibility=protected -Wno-uninitialized" \
         make BUFFERSIZE=20 QUIET_MAKE=1 \
@@ -259,6 +268,9 @@ function build_lib {
                                 $BUILD_PREFIX/lib/libscipy_openblas*.dylib
     fi
 
+    record_sbom_build "$plat" "$interface64" "$target" "$dynamic_list" \
+        "$interface_flags" "$compat_lib"
+
     local out_name="openblas.tar.gz"
     pushd $BUILD_PREFIX
     tar zcvf $ROOT_DIR/libs/$out_name \
@@ -268,4 +280,49 @@ function build_lib {
         lib/pkgconfig/scipy-openblas* \
         lib/cmake/openblas
     popd
+}
+
+function record_sbom_build {
+    # Write sbom-work/sbom-build.json, from which ci-repair-wheel.sh puts an SBOM
+    # into the wheel (tools/make_sbom.py).  It has to run here, in the build
+    # environment: this is the only place that knows which compiler and which
+    # libgfortran.a went into the library.
+    local plat=$1 interface64=$2 target=$3 dynamic_list=$4 flags=$5
+    local compat_lib=$6
+    local py
+    py=$(command -v python3 || command -v python)
+    local args=(
+        --out "$ROOT_DIR/sbom-work/sbom-build.json"
+        --config "MB_ML_LIBC=$MB_ML_LIBC" --config "PLAT=$plat"
+        --config "INTERFACE64=$interface64" --config "TARGET=$target"
+        --config "DYNAMIC_LIST=$dynamic_list" --config "make_flags=$flags"
+        --config "CFLAGS=$CFLAGS" --config "NIGHTLY=${NIGHTLY:-false}"
+        --tool "cc=${CC:-cc}" --tool "ld=${LD:-ld}"
+    )
+    if [ "$MB_ML_LIBC" != "android" ]; then
+        args+=(--tool "fc=${FC:-gfortran}")
+    fi
+    if [ -n "$compat_lib" ]; then
+        local compat_dir=$(dirname "$compat_lib")
+        args+=(--static "gfortran_compat=$ROOT_DIR/tools/gfortran_compat.c,license=BSD-3-Clause")
+        # Only INTERFACE64 builds take objects out of libgfortran.a
+        if [ -s "$compat_dir/members.txt" ]; then
+            local gcc_ver=$(${FC:-gfortran} -dumpfullversion 2>/dev/null \
+                            || ${FC:-gfortran} -dumpversion)
+            local spec="libgfortran=$(cat "$compat_dir/archive.txt"),version=$gcc_ver"
+            spec+=",members_file=$compat_dir/members.txt"
+            if [ "$MB_ML_LIBC" == "macosx" ]; then
+                # Not from a system package; from the pinned conda-forge one
+                local pkg sha
+                read -r pkg sha < <(macos_libgfortran_pkg "$plat")
+                local file=$(basename "$pkg" .tar.bz2)
+                local subdir=${pkg%%/*}
+                local name=${file%-*-*} build=${file##*-}
+                spec+=",purl=pkg:conda/conda-forge/$name@$gcc_ver?build=$build&subdir=$subdir"
+                spec+=",url=https://conda.anaconda.org/conda-forge/$pkg"
+            fi
+            args+=(--static "$spec")
+        fi
+    fi
+    "$py" "$ROOT_DIR/tools/make_sbom.py" collect "${args[@]}"
 }

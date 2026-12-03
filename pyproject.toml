@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "scipy-openblas64"
 # 0.3.34-481-g5137bb62
-version = "0.3.34.481.6"
+version = "0.3.34.481.7"
 requires-python = ">=3.7"
 description = "Provides OpenBLAS for python packaging"
 readme = "README.md"
@@ -51,12 +51,23 @@ environment-pass = [
   # On emulated architectures, RUNNER_ARCH makes manylinux-install-clang install a
   # compiler for the native architecture, which will be much faster.
   "RUNNER_ARCH",
+
+  # Recorded in the wheel's SBOM by tools/make_sbom.py
+  "GITHUB_SHA",
+  "GITHUB_REPOSITORY",
+  "GITHUB_SERVER_URL",
+  "GITHUB_RUN_ID",
+  "GITHUB_RUN_ATTEMPT",
+  "GITHUB_WORKFLOW_REF",
 ]
 
 [tool.cibuildwheel.android]
 # The Linux code in ci-repair-wheel.sh isn't relevant to Android, so use the default
 # repair command from the cibuildwheel documentation.
-repair-wheel-command = "auditwheel repair --ldpaths {ldpaths} -w {dest_dir} {wheel}"
+repair-wheel-command = [
+  "auditwheel repair --ldpaths {ldpaths} -w {dest_dir} {wheel}",
+  "python tools/make_sbom.py inject sbom-work/sbom-build.json {dest_dir}/*.whl",
+]
 
 # Mobile platforms only support Python test-commands, not shell scripts.
 test-command = """python -c '
