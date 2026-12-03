@@ -92,17 +92,19 @@ if "%NIGHTLY%"=="true" (
 )
 if errorlevel 1 exit /b 1
 
-REM Patch, logging what was applied for tools\make_sbom.py
-if not exist ..\build mkdir ..\build
-if exist ..\build\applied-patches.txt del ..\build\applied-patches.txt
-type nul > ..\build\applied-patches.txt
+REM Patch, logging what was applied for tools\make_sbom.py.  Its records go
+REM in sbom-work, not build: a build directory in the repo root would shadow
+REM the PyPA build package in the `python -m build` below.
+if not exist ..\sbom-work mkdir ..\sbom-work
+if exist ..\sbom-work\applied-patches.txt del ..\sbom-work\applied-patches.txt
+type nul > ..\sbom-work\applied-patches.txt
 set patch_rc=0
 for %%f in (..\patches-common\*.patch ..\patches\*.patch ..\patches-windows\*.patch) do (
     git apply --ignore-whitespace %%f
     if errorlevel 1 (
         set patch_rc=1
     ) else (
-        >>..\build\applied-patches.txt echo %%f
+        >>..\sbom-work\applied-patches.txt echo %%f
     )
 )
 if not "%patch_rc%"=="0" exit /b 1
@@ -144,7 +146,7 @@ if exist build (rmdir /S /Q build || exit /b 1)
 
 REM The tree is final now: patched, and CMakeLists.txt edited above.  Save its
 REM diff for the SBOM before compiling (tools\make_sbom.py).
-python ..\tools\make_sbom.py snapshot --out ..\build\openblas-source.diff
+python ..\tools\make_sbom.py snapshot --out ..\sbom-work\openblas-source.diff
 if errorlevel 1 exit /b 1
 mkdir build || exit /b 1 & cd build || exit /b 1
  
@@ -284,7 +286,7 @@ cd ../..
 
 REM Record the toolchain for the wheel's SBOM (tools/make_sbom.py).  The flang
 REM runtime is the one third-party archive linked into the DLL.
-python tools\make_sbom.py collect --out build\sbom-build.json ^
+python tools\make_sbom.py collect --out sbom-work\sbom-build.json ^
  --config "PLAT=%PLAT%" --config "INTERFACE_BITS=%if_bits%" ^
  --config "cmake_flags=%arch_flags% %interface_flags%" ^
  --config "C_FLAGS_RELEASE=%release_flags%" --config "NIGHTLY=%NIGHTLY%" ^
@@ -414,7 +416,7 @@ if not defined WHEEL_FILE (
     exit /b 1
 )
  
-python tools\make_sbom.py inject build\sbom-build.json %WHEEL_FILE%
+python tools\make_sbom.py inject sbom-work\sbom-build.json %WHEEL_FILE%
 if errorlevel 1 exit /b 1
 
 echo Installing wheel: %WHEEL_FILE%

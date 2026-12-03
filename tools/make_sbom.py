@@ -13,7 +13,7 @@ building, and the final wheel only exists after auditwheel/delocate have run:
 
   collect  run right after OpenBLAS is built, in the build environment.
            Records the OpenBLAS commit, the patches the build applied (from
-           build/applied-patches.txt, written by the patch loops) and the
+           sbom-work/applied-patches.txt, written by the patch loops) and the
            snapshot diff, the build configuration,
            the toolchain, and every third-party archive linked statically
            into the library, together with the distribution package (rpm,
@@ -48,6 +48,10 @@ import zipfile
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SBOM_NAME = "scipy-openblas.cdx.json"
+# Where the build leaves its records for this script.  Not "build/": on
+# Windows the wheel is made with `python -m build` from the repo root,
+# and a build/ directory there shadows the PyPA build package.
+WORK_DIR = os.path.join(REPO_ROOT, "sbom-work")
 
 LICENSES = {
     "openblas": "BSD-3-Clause",
@@ -540,17 +544,15 @@ def main(argv=None):
     c.add_argument("--config", action="append", default=[],
                    metavar="KEY=VALUE", help="a build setting (repeatable)")
     c.add_argument("--applied-patches", metavar="FILE",
-                   default=os.path.join(REPO_ROOT, "build",
-                                        "applied-patches.txt"),
+                   default=os.path.join(WORK_DIR, "applied-patches.txt"),
                    help="list of patch files the build applied, one per line")
     c.add_argument("--source-diff", metavar="FILE",
-                   default=os.path.join(REPO_ROOT, "build",
-                                        "openblas-source.diff"),
+                   default=os.path.join(WORK_DIR, "openblas-source.diff"),
                    help="the diff written by snapshot")
     c.set_defaults(func=collect)
 
     s = sub.add_parser("snapshot", help="save the diff of the OpenBLAS tree")
-    s.add_argument("--out", default=os.path.join(REPO_ROOT, "build",
+    s.add_argument("--out", default=os.path.join(WORK_DIR,
                                                   "openblas-source.diff"))
     s.set_defaults(func=snapshot)
 

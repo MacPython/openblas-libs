@@ -81,7 +81,7 @@ function patch_source {
     # Runs inside OpenBLAS directory
     # Make the patches by git format-patch <old commit>
     # tools/make_sbom.py reads the list of what was applied
-    local applied="$ROOT_DIR/build/applied-patches.txt"
+    local applied="$ROOT_DIR/sbom-work/applied-patches.txt"
     mkdir -p "$(dirname "$applied")"
     : > "$applied"
     for f in ../patches-common/*.patch ../patches/*.patch; do
@@ -221,7 +221,7 @@ function build_lib {
     # The tree is final now: patched, and edited above.  Save its diff for the
     # SBOM before compiling (tools/make_sbom.py).
     $(command -v python3 || command -v python) "$ROOT_DIR/tools/make_sbom.py" \
-        snapshot --out "$ROOT_DIR/build/openblas-source.diff"
+        snapshot --out "$ROOT_DIR/sbom-work/openblas-source.diff"
     if [ -n "$dynamic_list" ]; then
         CFLAGS="$CFLAGS -fvisibility=protected -Wno-uninitialized" \
         make BUFFERSIZE=20 QUIET_MAKE=1 \
@@ -283,7 +283,7 @@ function build_lib {
 }
 
 function record_sbom_build {
-    # Write build/sbom-build.json, from which ci-repair-wheel.sh puts an SBOM
+    # Write sbom-work/sbom-build.json, from which ci-repair-wheel.sh puts an SBOM
     # into the wheel (tools/make_sbom.py).  It has to run here, in the build
     # environment: this is the only place that knows which compiler and which
     # libgfortran.a went into the library.
@@ -292,7 +292,7 @@ function record_sbom_build {
     local py
     py=$(command -v python3 || command -v python)
     local args=(
-        --out "$ROOT_DIR/build/sbom-build.json"
+        --out "$ROOT_DIR/sbom-work/sbom-build.json"
         --config "MB_ML_LIBC=$MB_ML_LIBC" --config "PLAT=$plat"
         --config "INTERFACE64=$interface64" --config "TARGET=$target"
         --config "DYNAMIC_LIST=$dynamic_list" --config "make_flags=$flags"
