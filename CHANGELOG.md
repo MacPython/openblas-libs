@@ -1,5 +1,9 @@
 ## OpenBLAS v0.3.34 (v0.3.34)
 
+### 0.3.34.481.7 (2026-12-04)
+
+- Add a sbom cdx.json attestation file
+
 ### 0.3.34.481.6 (2026-11-30)
 
 - Use the correct lapack headers for windows builds (function names with

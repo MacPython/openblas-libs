@@ -195,6 +195,11 @@ function build_gfortran_compat {
         wanted="_gfortran_pow_r4_i8 _gfortran_pow_r8_i8"
     fi
 
+    # tools/make_sbom.py reads these to list the libgfortran objects that
+    # end up inside the library: "<member> <symbol>" per line.
+    : > members.txt
+    echo "$archive" > archive.txt
+
     local sym member
     for sym in $wanted; do
         # `|| true`: grep exits 1 when the member is absent, and under
@@ -227,6 +232,7 @@ function build_gfortran_compat {
             echo "gfortran_compat: $member is not self-contained: $undef" >&2
             cd "$here"; return 1
         fi
+        echo "$member $sym" >> members.txt
         echo "gfortran_compat: took $member for $sym" >&2
     done
 

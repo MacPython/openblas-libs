@@ -23,3 +23,7 @@ else
     # copy libs/openblas*.tar.gz to dist/
     cp libs/openblas*.tar.gz /output/
 fi
+
+# PEP 770 SBOM, from what tools/build_steps.sh recorded during the build.
+# On Linux this sits next to the one auditwheel writes for anything it grafts.
+$(command -v python3 || command -v python) tools/make_sbom.py inject build/sbom-build.json "$1"/*.whl
