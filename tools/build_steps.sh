@@ -213,6 +213,10 @@ function build_lib {
         echo "the utest samin/damin have been temporarily disabled."
         echo "QEMU does not support the 'lper' /'lpdr' instructions used"
     fi
+    # Limit idle spinning when NumPy and SciPy hand work between thread pools,
+    # retaining a grace period for single-pool workloads. The environment
+    # variable OPENBLAS_THREAD_TIMEOUT still overrides this compiled default.
+    CFLAGS="$CFLAGS -DTHREAD_TIMEOUT=22"
     if [ -n "$dynamic_list" ]; then
         CFLAGS="$CFLAGS -fvisibility=protected -Wno-uninitialized" \
         make BUFFERSIZE=20 QUIET_MAKE=1 \
