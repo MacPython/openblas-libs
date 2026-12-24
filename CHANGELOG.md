@@ -1,5 +1,17 @@
 ## OpenBLAS v0.3.34 (v0.3.34)
 
+### 0.3.34.481.8 (2026-12-24)
+
+- Reduce the pthread worker spin timeout from `2**28` to `2**22` counter
+  ticks (approximately 90 ms to 1.4 ms at a 3 GHz counter frequency) on all
+  architectures, covering Linux, macOS and Android. This reduces contention
+  when NumPy and SciPy hand work between independent thread pools, while
+  retaining a grace period for single-pool workloads. The
+  `OPENBLAS_THREAD_TIMEOUT` environment variable still overrides the default.
+  Windows uses an event-based worker implementation without this timeout.
+  See [#309](https://github.com/MacPython/openblas-libs/issues/309) for more
+  details.
+
 ### 0.3.34.481.7 (2026-12-20)
 
 - Patch for wrong buffer size on llvm in `*GEMM` kernels
