@@ -4,7 +4,8 @@ Windows on ARM.
 OpenBLAS's ?gesv has a WoA-only branch that forced 4 threads for mid-sized
 matrices (n*n <= 1000; for complex, from n*n > 300), whatever the size of the
 thread pool. With fewer than 4 threads at startup that crashes (1 thread) or
-hangs (2-3 threads). See patches-windows/gesv-woa-nthreads.patch.
+hangs (2-3 threads). Fixed upstream in OpenMathLib/OpenBLAS#6278 (this repo
+carried it as patches-windows/gesv-woa-nthreads.patch before that).
 
 Each (dtype, n) runs in its own process with OPENBLAS_NUM_THREADS set, since
 what matters is the thread count when OpenBLAS initializes. A process that

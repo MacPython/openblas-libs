@@ -8,8 +8,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scipy-openblas64"
-# 0.3.34-481-g5137bb62
-version = "0.3.34.481.8"
+# 0.3.34-1162-g45c128e0
+version = "0.3.34.1162.0"
 requires-python = ">=3.7"
 description = "Provides OpenBLAS for python packaging"
 readme = "README.md"
