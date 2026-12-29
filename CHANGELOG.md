@@ -1,5 +1,14 @@
 ## OpenBLAS v0.3.34 (v0.3.34)
 
+### 0.3.34.1162.0 (2026-12-29)
+
+- Update to OpenBLAS develop HEAD (v0.3.34-1162-g45c128e0). This includes
+  OpenMathLib/OpenBLAS#6322, which fixes the CMake-generated `lapacke.h` on
+  Windows losing every `;` (broken since 0.3.34.481.6)
+- Drop the Windows patches that are now upstream:
+  `gesv-woa-nthreads.patch`, `openblas-pr6234-dgemm-skylakex-buffer.patch` and
+  `openblas-pr6236-sgemm-skylakex-buffer.patch`
+
 ### 0.3.34.481.8 (2026-12-24)
 
 - Reduce the pthread worker spin timeout from `2**28` to `2**22` counter
